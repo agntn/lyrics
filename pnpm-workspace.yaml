@@ -11,16 +11,16 @@ minimumReleaseAgeExclude:
 catalogs:
   deps:
     "@agntn/tools": 0.2.1
-    "@modelcontextprotocol/server": 2.3.0
-    node-html-parser: 9.0.4
+    "@modelcontextprotocol/server": 2.3.1
+    node-html-parser: 9.0.10
   dev:
     "@agntn/ox": 0.1.0
     "@earendil-works/pi-coding-agent": 1.0.2
-    "@modelcontextprotocol/client": 2.3.0
+    "@modelcontextprotocol/client": 2.3.1
     "@oh-my-pi/pi-coding-agent": 18.0.0
     "@types/node": 26.2.0
-    ai: 7.0.127
-    obuild: 0.4.43
+    ai: 7.0.189
+    obuild: 0.4.45
     typescript: 7.0.2
     vite: npm:@voidzero-dev/vite-plus-core@1.6.0
     vite-plus: 1.6.0
