@@ -45,7 +45,6 @@ export default async function lyricsExtension(pi: ExtensionAPI): Promise<void> {
   pi.setLabel("Lyrics");
   const { lyricsTools } = await loadTools();
   registerOmpTools(pi, lyricsTools, {
-    Text: pi.pi.Text,
     renderers: Object.fromEntries(
       Object.entries(describeCall).map(([name, describe]) => [name, { describeCall: describe }]),
     ),

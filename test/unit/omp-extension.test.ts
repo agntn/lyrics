@@ -25,15 +25,6 @@ import {
   stubPendingFetch,
 } from "../helpers.ts";
 
-/** Stands in for the host `Text`, keeping the drawn line for the assertion. */
-class CapturedText {
-  readonly text: string;
-
-  constructor(text: string) {
-    this.text = text;
-  }
-}
-
 /** The host build wraps the JSON Schema in `Type.Unsafe` and emits it verbatim. */
 const hostTypebox = {
   Type: { Unsafe: (schema: unknown) => schema },
@@ -62,9 +53,6 @@ async function registerExtensionTools(): Promise<RegisteredExtension> {
   await lyricsOmpExtension(
     strictDouble<ExtensionAPI>("ExtensionAPI", {
       typebox: hostTypebox,
-      pi: strictDouble<ExtensionAPI["pi"]>("ExtensionAPI.pi", {
-        Text: CapturedText as unknown as ExtensionAPI["pi"]["Text"],
-      }),
       setLabel(label) {
         labels.push(label);
       },
@@ -76,14 +64,12 @@ async function registerExtensionTools(): Promise<RegisteredExtension> {
   return { labels, tools };
 }
 
-/** Writes its styling calls into the output, so a test sees what went where. */
-const theme = strictDouble<Theme>("Theme", {
-  fg: (color, text) => `${color}(${text})`,
-  styledSymbol: (symbol, color) => `${color}:${symbol}`,
-  spinnerFrames: ["frame-0", "frame-1"],
-  format: strictDouble<Theme["format"]>("Theme.format", { bracketLeft: "[", bracketRight: "]" }),
-  sep: strictDouble<Theme["sep"]>("Theme.sep", { dot: " | " }),
-});
+const fg = (color: string, text: string) => `${color}(${text})`;
+const symbol = (key: string) => key;
+const themes = [
+  { host: "OMP 18", theme: { fg, symbol } },
+  { host: "OMP 19.2", theme: { fg, symbols: { symbol } } },
+];
 
 /** SAFETY: the tested execute functions do not read ExtensionContext. */
 const unusedContext = {} as ExtensionContext;
@@ -97,10 +83,18 @@ async function text(name: string, params: unknown): Promise<string> {
   return ((await run(name, params)).content[0] as { text: string }).text;
 }
 
-async function statusLine(name: string, args: Record<string, unknown>): Promise<string> {
+async function statusLine(
+  name: string,
+  args: Record<string, unknown>,
+  theme: (typeof themes)[number]["theme"],
+): Promise<string> {
   const tool = requireTool((await registerExtensionTools()).tools, name);
-  const drawn = tool.renderCall?.(args as never, { expanded: false, isPartial: false }, theme);
-  return (drawn as unknown as CapturedText).text;
+  const drawn = tool.renderCall?.(
+    args as never,
+    { expanded: false, isPartial: false },
+    theme as unknown as Theme,
+  );
+  return drawn?.render(120).join("\n") ?? "";
 }
 
 afterEach(() => {
@@ -132,20 +126,28 @@ describe("lyrics OMP extension", () => {
     await expect(run("lyrics_search", { query: "x", limit: 1.5 })).rejects.toThrow("/limit");
   });
 
-  it("renders a status line for each call", async () => {
+  it.each(themes)("renders the call without pi.pi.Text on $host", async ({ theme }) => {
     expect(
-      await statusLine("lyrics_get", { artist: "Placeholder Artist", track: "Placeholder Song" }),
+      await statusLine(
+        "lyrics_get",
+        { artist: "Placeholder Artist", track: "Placeholder Song" },
+        theme,
+      ),
     ).toContain("Placeholder Artist - Placeholder Song");
-    expect(await statusLine("lyrics_line_at", { artist: "a", track: "b", seconds: 25 })).toContain(
-      "a - b @ 25s",
-    );
+    expect(
+      await statusLine("lyrics_line_at", { artist: "a", track: "b", seconds: 25 }, theme),
+    ).toContain("a - b @ 25s");
   });
 
-  it("strips terminal control sequences from rendered arguments", async () => {
+  it.each(themes)("strips terminal control sequences on $host", async ({ theme }) => {
     const escape = String.fromCodePoint(27);
     const nul = String.fromCodePoint(0);
 
-    const line = await statusLine("lyrics_search", { query: `${escape}[31mred${escape}[0m${nul}` });
+    const line = await statusLine(
+      "lyrics_search",
+      { query: `${escape}[31mred${escape}[0m${nul}` },
+      theme,
+    );
 
     expect(line).toContain("red");
     expect(line).not.toContain(escape);
