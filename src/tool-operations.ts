@@ -172,7 +172,6 @@ function portableQuery(params: Static<typeof getSchema>): TrackQuery {
   return {
     artist,
     track,
-    id: line(params.id),
     album: line(params.album),
     duration: params.duration,
   };

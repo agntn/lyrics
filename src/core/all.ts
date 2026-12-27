@@ -69,6 +69,18 @@ export function searchAll(
 }
 
 /**
+ * The same id can point to different recordings in two catalogues.
+ *
+ * @param query - The caller's track, possibly straight from search.
+ * @returns {TrackQuery} The same search criteria without the catalogue's id.
+ */
+function acrossCatalogues(query: TrackQuery): TrackQuery {
+  if (query.id === undefined) return query;
+  const { id: _id, ...portable } = query;
+  return portable;
+}
+
+/**
  * Fetch one track's lyrics from every registered provider in parallel, for comparison.
  *
  * @param query - The track to look up.
@@ -79,7 +91,8 @@ export function lyricsAll(
   query: TrackQuery,
   signal?: AbortSignal,
 ): Promise<ProviderOutcome<Lyrics>[]> {
-  return runAll((provider) => requireOperation(provider, "lyrics")(query), signal);
+  const portable = acrossCatalogues(query);
+  return runAll((provider) => requireOperation(provider, "lyrics")(portable), signal);
 }
 
 /** A successful fallback walk: the text plus the provider that finally had it. */
@@ -119,12 +132,13 @@ export async function lyricsWithFallback(
   order: readonly string[] = providers(),
   signal?: AbortSignal,
 ): Promise<FallbackResult> {
+  const portable = acrossCatalogues(query);
   const skipped: { provider: string; error: string }[] = [];
   let lastError: LyricsError | undefined;
 
   for (const name of order) {
     try {
-      const lyrics = await requireOperation(create(name, { signal }), "lyrics")(query);
+      const lyrics = await requireOperation(create(name, { signal }), "lyrics")(portable);
       return { provider: name, lyrics, skipped };
     } catch (error) {
       const normalized = normalizeError(error, name);

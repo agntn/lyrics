@@ -4,7 +4,14 @@ import { NotFoundError, RateLimitError } from "../../src/core/errors.ts";
 import { Provider, requireOperation } from "../../src/core/provider.ts";
 import type { Lyrics, ProviderCapabilities, TrackQuery } from "../../src/core/types.ts";
 import { create, register } from "../../src/core/registry.ts";
-import { FAKE_PLAIN, stubHTML, stubJSON, stubPendingFetch } from "../helpers.ts";
+import {
+  FAKE_PLAIN,
+  requestedUrl,
+  stubHTML,
+  stubJSON,
+  stubPendingFetch,
+  stubRoutes,
+} from "../helpers.ts";
 import { usableProviders } from "../../src/core/resolve.ts";
 import "../../src/providers/index.ts";
 
@@ -39,6 +46,29 @@ const QUERY: TrackQuery = { artist: "Placeholder Artist", track: "Placeholder So
 
 afterEach(() => {
   vi.unstubAllGlobals();
+});
+
+it("keeps a catalogue id for direct calls without letting it pick a different recording elsewhere", async () => {
+  const query = { artist: "A", track: "B", album: "Live", duration: 210, id: "42" };
+  const fetch = stubRoutes({
+    "/api/get/42": {
+      body: { id: 42, artistName: "Other", trackName: "Wrong", instrumental: true },
+    },
+    "/api/get?": { body: { id: 73, artistName: "A", trackName: "B", instrumental: true } },
+  });
+
+  expect((await lyricsWithFallback(query)).lyrics.track).toBe("B");
+  const url = new URL(requestedUrl(fetch));
+  expect(Object.fromEntries(url.searchParams)).toEqual({
+    artist_name: "A",
+    track_name: "B",
+    album_name: "Live",
+    duration: "210",
+  });
+
+  const results = await lyricsAll(query);
+  expect(results.find((result) => result.provider === "lrclib")?.result?.track).toBe("B");
+  expect((await create("lrclib").lyrics(query)).track).toBe("Wrong");
 });
 
 describe("lyricsWithFallback", () => {

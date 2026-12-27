@@ -117,7 +117,8 @@ export const getSchema = Type.Object(
       Type.String({
         pattern: FILLED,
         maxLength: 200,
-        description: "Provider-native track id from a previous lyrics_search on the same provider",
+        description:
+          "Track id from lyrics_search. Name the same provider to use it. Fallback and comparison ignore it.",
       }),
     ),
     synced: Type.Optional(

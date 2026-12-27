@@ -85,7 +85,7 @@ console.log(skipped);
 
 You get the song and a record of providers passed over. `formatLyrics()` prints the source and attribution when provided. Need a particular catalogue? Use `create("lrclib").lyrics(query)` instead. For comparisons, `searchAll()` and `lyricsAll()` return each provider's result or error. Changed your mind mid-request? Pass an `AbortSignal` last, or as `signal` to `create()`.
 
-Got an ID from search? Skip the spelling bee. Use `create("lrclib").lyrics({ id })` or `lyrics get -p lrclib --id 496` for an LRCLIB result. Genius, Musixmatch and Tekstowo take their own IDs too. For `lyrics_get`, pass `{ provider, id }`. Without a provider or with `all`, use artist and title.
+Got an ID from search? Skip the spelling bee. Use `create("lrclib").lyrics({ id })` or `lyrics get -p lrclib --id 496` for an LRCLIB result. Genius, Musixmatch and Tekstowo take their own IDs too. For `lyrics_get`, pass `{ provider, id }`. Fallback and comparison ignore IDs and match by artist and title. Another catalogue's `496` might be a different song.
 
 Already have LRC? No request needed. These lines are invented:
 
