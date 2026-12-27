@@ -39,6 +39,7 @@ interface LrclibTrack {
 
 class Lrclib extends Provider {
   static readonly key = "lrclib";
+  static readonly supportsTrackId = true;
 
   private readonly baseUrl: string;
 

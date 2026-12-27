@@ -92,6 +92,7 @@ function songLabels(
 
 class Genius extends Provider {
   static readonly key = "genius";
+  static readonly supportsTrackId = true;
   static readonly envKey = "GENIUS_ACCESS_TOKEN";
 
   private readonly baseUrl: string;

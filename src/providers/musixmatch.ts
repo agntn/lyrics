@@ -125,6 +125,7 @@ function assertOkStatus(status: number | undefined, resource: string): void {
 
 class Musixmatch extends Provider {
   static readonly key = "musixmatch";
+  static readonly supportsTrackId = true;
   static readonly envKey = "MUSIXMATCH_API_KEY";
 
   private readonly baseUrl: string;
