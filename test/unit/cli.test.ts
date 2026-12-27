@@ -185,6 +185,6 @@ describe("short flags", () => {
     const { code, stderr } = lyrics("search", "placeholder", "words", "-n", "51");
 
     expect(code).toBe(1);
-    expect(stderr).toBe("Invalid arguments at /limit: must be <= 50\n");
+    expect(stderr).toBe("Invalid arguments at --limit: must be <= 50\n");
   });
 });

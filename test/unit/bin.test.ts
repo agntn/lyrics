@@ -147,6 +147,39 @@ const dropped = refusal(
 );
 
 describe.skipIf(!existsSync(join(root, "dist/cli.mjs")))("lyrics mcp from the built bin", () => {
+  it.each(["source", "bundle"])("lists the tools over MCP 2026 from the %s", async (build) => {
+    const client = new Client(
+      { name: "lyrics-test", version: "1.0.0" },
+      { versionNegotiation: { mode: { pin: "2026-07-28" } } },
+    );
+    clients.push(client);
+    const transport = new StdioClientTransport({
+      command: process.execPath,
+      args: [join(root, "dist/cli.mjs"), "mcp"],
+      env: build === "bundle" ? { ...env, LYRICS_DIST: "1" } : env,
+      stderr: "ignore",
+    });
+    await client.connect(transport);
+    expect(client.getNegotiatedProtocolVersion()).toBe("2026-07-28");
+    await client.discover();
+    await transport.send({
+      jsonrpc: "2.0",
+      method: "notifications/roots/list_changed",
+      params: {},
+    });
+    const subscription = await client.listen({ toolsListChanged: true });
+    try {
+      expect((await client.listTools()).tools.map((tool) => tool.name)).toEqual([
+        "lyrics_providers",
+        "lyrics_search",
+        "lyrics_get",
+        "lyrics_line_at",
+      ]);
+    } finally {
+      await subscription.close();
+    }
+  });
+
   it("serves the live source inside a checkout", () => {
     expect(serve(root)).toEqual(served("source"));
   });
