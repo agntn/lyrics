@@ -17,7 +17,7 @@ import type {
   ProviderConfig,
   SearchOptions,
   TrackMatch,
-  TrackQuery,
+  TrackLookup,
 } from "../core/types.ts";
 import { Provider, assertQuery, assertTrackQuery } from "../core/provider.ts";
 import { buildQuery } from "../core/client.ts";
@@ -201,9 +201,22 @@ class Musixmatch extends Provider {
       }));
   }
 
-  async lyrics(query: TrackQuery): Promise<Lyrics> {
+  private async labels(query: TrackLookup): Promise<Pick<Lyrics, "artist" | "track">> {
+    const { artist = "", track = "", id } = query;
+    if (!id || (artist && track)) return { artist, track };
+    // track.lyrics.get leaves the artist and title out.
+    const { track: record } = await this.call<{ track?: MusixmatchTrack }>(
+      "track.get",
+      { track_id: id },
+      id,
+    );
+    if (!record) throw new NotFoundError(id, Musixmatch.key);
+    return { artist: record.artist_name ?? artist, track: record.track_name ?? track };
+  }
+
+  async lyrics(query: TrackLookup): Promise<Lyrics> {
     assertTrackQuery(query, Musixmatch.key);
-    const resource = `${query.artist} - ${query.track}`;
+    const resource = query.id ?? `${query.artist} - ${query.track}`;
     const body = query.id
       ? await this.call<{ lyrics?: MusixmatchLyrics }>(
           "track.lyrics.get",
@@ -224,8 +237,7 @@ class Musixmatch extends Provider {
     const excerpt = cutExcerptBanner(rawBody);
     return {
       provider: Musixmatch.key,
-      artist: query.artist,
-      track: query.track,
+      ...(await this.labels(query)),
       album: query.album,
       duration: query.duration,
       plain: normalizeLyrics(excerpt.text),

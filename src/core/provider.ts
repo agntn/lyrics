@@ -3,8 +3,8 @@ import type {
   ProviderCapabilities,
   ProviderConfig,
   SearchOptions,
+  TrackLookup,
   TrackMatch,
-  TrackQuery,
 } from "./types.ts";
 import { getJSON, getText } from "./client.ts";
 import type { ClientOptions } from "./client.ts";
@@ -45,7 +45,7 @@ export abstract class Provider {
   abstract get capabilities(): ProviderCapabilities;
 
   /** Fetch the text of one track. */
-  abstract lyrics(query: TrackQuery): Promise<Lyrics>;
+  abstract lyrics(query: TrackLookup): Promise<Lyrics>;
 
   /** List tracks matching a free-form query, best match first. */
   search?(query: string, options?: SearchOptions): Promise<TrackMatch[]>;
@@ -116,23 +116,32 @@ export function assertQuery(query: string, provider: string): void {
   }
 }
 
+const ID_PROVIDERS = ["lrclib", "genius", "tekstowo", "musixmatch"];
+
+function assertLabel(
+  value: string | undefined,
+  field: string,
+  optional: boolean,
+  provider: string,
+): void {
+  if (optional && value === undefined) return;
+  if (!value?.trim()) throw new InvalidInputError(`${field} is empty`, provider);
+}
+
 /**
  * Reject a track query that cannot identify a recording.
  *
- * Every provider matches on artist and title, so both must carry content even when the caller
- * also passes a provider-native `id`.
+ * Only a catalogue that issued an id can trade it for a recording.
  *
- * @throws {InvalidInputError} When artist or track is missing or blank.
+ * @throws {InvalidInputError} When the lookup lacks a usable identifier or duration is invalid.
  * @param query - The track query.
  * @param provider - Provider to name in the error.
  */
-export function assertTrackQuery(query: TrackQuery, provider: string): void {
-  if (!query.artist?.trim()) {
-    throw new InvalidInputError("artist is empty", provider);
-  }
-  if (!query.track?.trim()) {
-    throw new InvalidInputError("track is empty", provider);
-  }
+export function assertTrackQuery(query: TrackLookup, provider: string): void {
+  assertLabel(query.id, "id", true, provider);
+  const exact = query.id !== undefined && ID_PROVIDERS.includes(provider);
+  assertLabel(query.artist, "artist", exact, provider);
+  assertLabel(query.track, "track", exact, provider);
   if (query.duration !== undefined && (!Number.isFinite(query.duration) || query.duration <= 0)) {
     throw new InvalidInputError(
       `duration must be a positive number of seconds, got ${query.duration}`,

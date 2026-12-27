@@ -113,6 +113,21 @@ describe("genius provider", () => {
     await expect(create("genius").search?.("placeholder")).rejects.toThrow(/GENIUS_ACCESS_TOKEN/);
   });
 
+  it("gets the page and labels by id without searching by name", async () => {
+    vi.stubEnv("GENIUS_ACCESS_TOKEN", "token");
+    const fetch = stubRoutes({
+      "/songs/1234": { body: { response: { song: SEARCH_RESPONSE.response.hits[0]?.result } } },
+      "genius.com/Placeholder-artist-placeholder-song-lyrics": { body: SONG_PAGE, html: true },
+    });
+
+    await expect(create("genius").lyrics({ id: "1234" })).resolves.toMatchObject({
+      artist: "Placeholder Artist",
+      track: "Placeholder Song",
+      plain: FAKE_PLAIN,
+    });
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
   it("refuses an id lookup without a token instead of ignoring the id", async () => {
     const fetch = stubHTML(SONG_PAGE);
 

@@ -67,6 +67,9 @@ export interface TrackQuery {
   id?: string;
 }
 
+/** An id belongs to one catalogue. Fallback and comparison still need the portable pair. */
+export type TrackLookup = Readonly<TrackQuery | (Partial<TrackQuery> & { id: string })>;
+
 /** Options for `search()`. */
 export interface SearchOptions {
   /** Max results; providers clamp to their own maximum */

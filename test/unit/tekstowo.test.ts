@@ -117,7 +117,12 @@ describe("tekstowo provider", () => {
   it("accepts a two-segment site path as the track id", async () => {
     const fetch = stubHTML(SONG_PAGE);
 
-    await create("tekstowo").lyrics({ artist: "a", track: "b", id: "placeholder-artist/song" });
+    await expect(
+      create("tekstowo").lyrics({ id: "placeholder-artist/song" }),
+    ).resolves.toMatchObject({
+      artist: "Placeholder Artist",
+      track: "Placeholder Song",
+    });
 
     expect(requestedUrl(fetch)).toBe("https://www.tekstowo.pl/placeholder-artist/song");
   });

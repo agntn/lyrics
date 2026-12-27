@@ -81,6 +81,28 @@ describe("lrclib provider", () => {
     expect(requestedUrl(fetch)).toBe("https://lrclib.net/api/get/496");
   });
 
+  it("takes the id straight from search", async () => {
+    stubJSON([TRACK]);
+    const provider = create("lrclib");
+    const [match] = (await provider.search?.("placeholder")) ?? [];
+    if (!match?.id) throw new Error("Missing search id");
+    const fetch = stubJSON(TRACK);
+    await expect(provider.lyrics({ id: match.id })).resolves.toMatchObject({
+      artist: TRACK.artistName,
+      track: TRACK.trackName,
+    });
+    expect(requestedUrl(fetch)).toBe("https://lrclib.net/api/get/496");
+  });
+
+  it.each([{ id: " " }, { id: "496", duration: -1 }])(
+    "rejects %j before fetching",
+    async (query) => {
+      const fetch = stubJSON(TRACK);
+      await expect(create("lrclib").lyrics(query)).rejects.toThrow(InvalidInputError);
+      expect(fetch).not.toHaveBeenCalled();
+    },
+  );
+
   it("reports an instrumental without inventing text", async () => {
     stubJSON({ ...TRACK, instrumental: true, plainLyrics: null, syncedLyrics: null });
 
