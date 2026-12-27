@@ -73,6 +73,7 @@ function splitLabel(label: string, fallback: Labels): Labels {
 
 class Tekstowo extends Provider {
   static readonly key = "tekstowo";
+  static readonly supportsTrackId = true;
 
   private readonly baseUrl: string;
 

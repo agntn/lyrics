@@ -1,7 +1,6 @@
 /** Self-registering provider registry for Lyrics */
 
-import { Provider } from "./provider.ts";
-import type { ProviderConstructor, ProviderOperation } from "./provider.ts";
+import type { Provider, ProviderConstructor, ProviderOperation } from "./provider.ts";
 import type { ProviderCapabilities, ProviderConfig } from "./types.ts";
 import { UnknownProviderError } from "./errors.ts";
 
@@ -108,6 +107,16 @@ export function getEnvKey(name: string): string | undefined {
 export function isConfigured(name: string): boolean {
   const envKey = getEnvKey(name);
   return envKey === undefined || Boolean(process.env[envKey]);
+}
+
+/**
+ * Check the registration without creating a second provider for validation.
+ *
+ * @param name - Registry key.
+ * @returns {boolean} Whether an id can stand in for artist and title.
+ */
+export function supportsTrackId(name: string): boolean {
+  return registry.get(name)?.providerClass.supportsTrackId === true;
 }
 
 /**

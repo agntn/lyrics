@@ -151,6 +151,8 @@ Genius, Tekstowo and AZLyrics read HTML. Their terms restrict automated access, 
 
 Have another catalogue? Extend [Provider](./src/core/provider.ts), declare its capabilities and call [register()](./src/core/registry.ts). The [lyrics.ovh implementation](./src/providers/lyricsovh.ts) is a small example. Search is optional, lyrics retrieval isn't.
 
+Can the catalogue find a song by ID alone? Set `static readonly supportsTrackId = true` on the class. `assertTrackQuery(query, this.name)` then accepts `{ id }`. No imaginary band required.
+
 ## 🛠️ Development
 
 From a checkout:

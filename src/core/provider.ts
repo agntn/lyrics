@@ -6,6 +6,7 @@ import type {
   TrackLookup,
   TrackMatch,
 } from "./types.ts";
+import { supportsTrackId } from "./registry.ts";
 import { getJSON, getText } from "./client.ts";
 import type { ClientOptions } from "./client.ts";
 
@@ -100,6 +101,8 @@ export interface ProviderConstructor {
    * takes part in credential-aware selection on the same terms as a built-in one.
    */
   readonly envKey?: string;
+  /** A track id alone is enough for this catalogue. */
+  readonly supportsTrackId?: boolean;
   new (config: ProviderConfig): Provider;
 }
 
@@ -115,8 +118,6 @@ export function assertQuery(query: string, provider: string): void {
     throw new InvalidInputError("query is empty", provider);
   }
 }
-
-const ID_PROVIDERS = ["lrclib", "genius", "tekstowo", "musixmatch"];
 
 function assertLabel(
   value: string | undefined,
@@ -139,7 +140,7 @@ function assertLabel(
  */
 export function assertTrackQuery(query: TrackLookup, provider: string): void {
   assertLabel(query.id, "id", true, provider);
-  const exact = query.id !== undefined && ID_PROVIDERS.includes(provider);
+  const exact = query.id !== undefined && supportsTrackId(provider);
   assertLabel(query.artist, "artist", exact, provider);
   assertLabel(query.track, "track", exact, provider);
   if (query.duration !== undefined && (!Number.isFinite(query.duration) || query.duration <= 0)) {

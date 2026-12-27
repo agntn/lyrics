@@ -1,7 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { UnknownProviderError, UnsupportedOperationError } from "../../src/core/errors.ts";
-import { Provider, requireOperation } from "../../src/core/provider.ts";
-import type { ProviderCapabilities } from "../../src/core/types.ts";
+import {
+  InvalidInputError,
+  UnknownProviderError,
+  UnsupportedOperationError,
+} from "../../src/core/errors.ts";
+import { Provider, assertTrackQuery, requireOperation } from "../../src/core/provider.ts";
+import type { ProviderCapabilities, TrackLookup } from "../../src/core/types.ts";
 import {
   create,
   getEnvKey,
@@ -103,6 +107,39 @@ describe("requireOperation", () => {
 });
 
 describe("capability contract", () => {
+  it("takes id support from the current registration, not the catalogue name", async () => {
+    class Local extends Provider {
+      static readonly key = "local";
+      static readonly supportsTrackId: boolean = true;
+
+      get capabilities(): ProviderCapabilities {
+        return { search: false, lyrics: true, synced: false, translation: false };
+      }
+
+      async lyrics(query: TrackLookup) {
+        assertTrackQuery(query, this.name);
+        return {
+          provider: this.name,
+          artist: "A",
+          track: query.id === "42" ? "The Answer" : "Another Song",
+          instrumental: true,
+          partial: false,
+        };
+      }
+    }
+    class NamesOnly extends Local {
+      static override readonly supportsTrackId = false;
+    }
+
+    register(Local);
+    await expect(create("local").lyrics({ id: "42" })).resolves.toMatchObject({
+      track: "The Answer",
+    });
+    await expect(create("local").lyrics({ id: " " })).rejects.toThrow(InvalidInputError);
+    register(NamesOnly);
+    await expect(create("local").lyrics({ id: "42" })).rejects.toThrow(InvalidInputError);
+  });
+
   it("implements every operation each built-in provider advertises", () => {
     for (const name of BUILT_INS) {
       const provider = create(name);
