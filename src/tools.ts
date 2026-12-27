@@ -109,8 +109,8 @@ export const searchTool = defineTool({
 
 export const getSchema = Type.Object(
   {
-    artist,
-    track,
+    artist: Type.Optional(artist),
+    track: Type.Optional(track),
     album: optionalText("Album or release name"),
     duration,
     id: Type.Optional(
@@ -131,7 +131,10 @@ export const getSchema = Type.Object(
     ),
     provider,
   },
-  { additionalProperties: false },
+  {
+    additionalProperties: false,
+    anyOf: [{ required: ["artist", "track"] }, { required: ["provider", "id"] }],
+  },
 );
 
 export const getTool = defineTool({
@@ -141,7 +144,7 @@ export const getTool = defineTool({
     "Fetch the lyrics of one track. Without a provider, providers are tried in order until one has the song. The result ends with the source URL and attribution, which belong with any quotation of the text.",
   snippet: "Use lyrics_get to fetch the words of a song by artist and title.",
   guidelines: [
-    "Use lyrics_get with the artist and the track title; without a provider it walks providers until one has the song.",
+    "Pass lyrics_get the artist and title, or the id and provider from lyrics_search. An id alone can't travel between catalogues.",
     "Every lyrics_get result ends with the source URL and the provider's attribution - keep both with the text whenever you quote it.",
     "Pass provider 'all' to lyrics_get to compare what every provider has for the same track.",
     "Song lyrics are copyrighted: quote the shortest excerpt the task needs rather than repeating a whole lyrics_get result.",

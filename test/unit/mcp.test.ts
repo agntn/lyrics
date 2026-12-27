@@ -173,6 +173,26 @@ describe("Lyrics MCP server", () => {
     },
   );
 
+  it("uses a search id with its own catalogue", async () => {
+    const fetch = stubJSON(TRACK);
+    expect(answer(await call("lyrics_get", { provider: "lrclib", id: "496" }))).toContain(
+      "Placeholder Artist - Placeholder Song",
+    );
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    { id: "496" },
+    { provider: "all", id: "496" },
+    { provider: "lyricsovh", id: "496" },
+    { provider: "azlyrics", id: "496" },
+    { provider: "lrclib", artist: "a" },
+  ])("rejects incomplete or unscoped lookups: %j", async (args) => {
+    const fetch = stubJSON(TRACK);
+    expect(failure(await call("lyrics_get", args))).toMatch(/artist|track|provider|required/i);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it("rejects an empty artist at the schema boundary", async () => {
     expect(
       failure(await call("lyrics_get", { artist: "   ", track: "b", provider: "lrclib" })),

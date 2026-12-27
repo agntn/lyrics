@@ -19,6 +19,7 @@ import {
   formatTracks,
   formatTranslation,
 } from "./core/format.ts";
+import { InvalidInputError } from "./core/errors.ts";
 import { requireOperation } from "./core/provider.ts";
 import { listProviders, type ProviderListing } from "./core/registry.ts";
 import { isAllProviders, providerArg, selectProvider, usableProviders } from "./core/resolve.ts";
@@ -162,38 +163,59 @@ export async function search(
   return answer(formatTracks(name, query, matches), { provider: name, matches });
 }
 
+function portableQuery(params: Static<typeof getSchema>): TrackQuery {
+  const artist = line(params.artist);
+  const track = line(params.track);
+  if (!artist || !track) {
+    throw new InvalidInputError("Pass artist and track, or an id with its own provider");
+  }
+  return {
+    artist,
+    track,
+    id: line(params.id),
+    album: line(params.album),
+    duration: params.duration,
+  };
+}
+
 export async function get(
   params: Static<typeof getSchema>,
   signal?: AbortSignal,
 ): Promise<ToolResult<LyricsDetails>> {
-  const query: TrackQuery = {
-    artist: line(params.artist),
-    track: line(params.track),
-    album: line(params.album),
-    duration: params.duration,
-    id: line(params.id),
-  };
+  const chosen = providerArg(line(params.provider));
   const view = { synced: params.synced === true };
   const translation = params.translation === true;
-  const chosen = line(params.provider);
+
+  if (chosen && !isAllProviders(chosen)) {
+    const { name, provider } = selectProvider(chosen, "lyrics", signal);
+    const id = line(params.id);
+    const query = id
+      ? {
+          id,
+          artist: line(params.artist),
+          track: line(params.track),
+          album: line(params.album),
+          duration: params.duration,
+        }
+      : portableQuery(params);
+    const lyrics = await requireOperation(provider, "lyrics")(query);
+    return answer(translation ? formatTranslation(lyrics) : formatLyrics(lyrics, view), {
+      provider: name,
+      lyrics,
+    });
+  }
+  const query = portableQuery(params);
 
   if (isAllProviders(chosen)) {
     const outcomes = await lyricsAll(query, signal);
     return answer(formatLyricsAll(outcomes), { comparison: serializeOutcomes(outcomes) });
   }
-  if (!providerArg(chosen)) {
-    const order = translation ? usableProviders("translation") : undefined;
-    const fallback = await lyricsWithFallback(query, order, signal);
-    return answer(
-      translation ? formatTranslation(fallback.lyrics) : formatFallback(fallback, view),
-      { provider: fallback.provider, lyrics: fallback.lyrics, skipped: fallback.skipped },
-    );
-  }
-  const { name, provider } = selectProvider(chosen, "lyrics", signal);
-  const lyrics = await requireOperation(provider, "lyrics")(query);
-  return answer(translation ? formatTranslation(lyrics) : formatLyrics(lyrics, view), {
-    provider: name,
-    lyrics,
+  const order = translation ? usableProviders("translation") : undefined;
+  const fallback = await lyricsWithFallback(query, order, signal);
+  return answer(translation ? formatTranslation(fallback.lyrics) : formatFallback(fallback, view), {
+    provider: fallback.provider,
+    lyrics: fallback.lyrics,
+    skipped: fallback.skipped,
   });
 }
 

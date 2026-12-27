@@ -13,7 +13,7 @@ import type {
   ProviderConfig,
   SearchOptions,
   TrackMatch,
-  TrackQuery,
+  TrackLookup,
 } from "../core/types.ts";
 import { Provider, assertQuery, assertTrackQuery } from "../core/provider.ts";
 import { buildQuery } from "../core/client.ts";
@@ -72,7 +72,7 @@ class Lrclib extends Provider {
     }));
   }
 
-  async lyrics(query: TrackQuery): Promise<Lyrics> {
+  async lyrics(query: TrackLookup): Promise<Lyrics> {
     assertTrackQuery(query, Lrclib.key);
     const url = query.id
       ? `${this.baseUrl}/api/get/${encodeURIComponent(query.id)}`
@@ -85,8 +85,8 @@ class Lrclib extends Provider {
     const track = await this.getJSON<LrclibTrack>(url);
     return {
       provider: Lrclib.key,
-      artist: track.artistName ?? query.artist,
-      track: track.trackName ?? query.track,
+      artist: track.artistName ?? query.artist ?? "",
+      track: track.trackName ?? query.track ?? "",
       album: track.albumName,
       duration: track.duration,
       plain: track.plainLyrics ? normalizeLyrics(track.plainLyrics) : undefined,

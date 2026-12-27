@@ -13,7 +13,7 @@ import type {
   ProviderConfig,
   SearchOptions,
   TrackMatch,
-  TrackQuery,
+  TrackLookup,
 } from "../core/types.ts";
 import { Provider, assertQuery, assertTrackQuery } from "../core/provider.ts";
 import { InvalidInputError } from "../core/errors.ts";
@@ -107,7 +107,7 @@ class Tekstowo extends Provider {
     return matches;
   }
 
-  async lyrics(query: TrackQuery): Promise<Lyrics> {
+  async lyrics(query: TrackLookup): Promise<Lyrics> {
     assertTrackQuery(query, Tekstowo.key);
     if (query.id !== undefined && !PATH_ID.test(query.id)) {
       throw new InvalidInputError(
@@ -115,11 +115,12 @@ class Tekstowo extends Provider {
         Tekstowo.key,
       );
     }
-    const url = `${this.baseUrl}/${query.id ?? tekstowoPath(query.artist, query.track)}`;
+    const fallback = { artist: query.artist ?? "", track: query.track ?? "" };
+    const url = `${this.baseUrl}/${query.id ?? tekstowoPath(fallback.artist, fallback.track)}`;
     const root = await parseHtml(await this.getText(url));
     const plain = requireLyrics(root, LYRICS_SELECTOR, Tekstowo.key, url);
     const heading = selectText(root, "h1")?.replaceAll(/\s+/g, " ") ?? "";
-    const { artist, track } = splitLabel(heading, { artist: query.artist, track: query.track });
+    const { artist, track } = splitLabel(heading, fallback);
     return {
       provider: Tekstowo.key,
       artist,

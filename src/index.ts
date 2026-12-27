@@ -7,6 +7,7 @@ export type {
   ProviderCapabilities,
   ProviderConfig,
   SearchOptions,
+  TrackLookup,
   TrackMatch,
   TrackQuery,
 } from "./core/types.ts";

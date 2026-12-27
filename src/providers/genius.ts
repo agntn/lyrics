@@ -15,7 +15,7 @@ import type {
   ProviderConfig,
   SearchOptions,
   TrackMatch,
-  TrackQuery,
+  TrackLookup,
 } from "../core/types.ts";
 import { Provider, assertQuery, assertTrackQuery } from "../core/provider.ts";
 import { buildQuery } from "../core/client.ts";
@@ -80,12 +80,13 @@ export function geniusSongUrl(artist: string, track: string): string {
  */
 function songLabels(
   song: GeniusPageSong | undefined,
-  query: TrackQuery,
+  query: TrackLookup,
 ): Pick<Lyrics, "artist" | "track" | "album"> {
+  const { primary_artist, title, album } = song ?? {};
   return {
-    artist: song?.primary_artist?.name ?? query.artist,
-    track: song?.title ?? query.track,
-    album: song?.album?.name,
+    artist: primary_artist?.name ?? query.artist ?? "",
+    track: title ?? query.track ?? "",
+    album: album?.name,
   };
 }
 
@@ -142,16 +143,20 @@ class Genius extends Provider {
       }));
   }
 
-  async lyrics(query: TrackQuery): Promise<Lyrics> {
+  async lyrics(query: TrackLookup): Promise<Lyrics> {
     assertTrackQuery(query, Genius.key);
     const song = await this.findSong(query);
-    const url = song?.url ?? geniusSongUrl(query.artist, query.track);
+    const labels = songLabels(song, query);
+    if (!song?.url && (!labels.artist || !labels.track)) {
+      throw new NotFoundError(`song ${query.id}`, Genius.key);
+    }
+    const url = song?.url ?? geniusSongUrl(labels.artist, labels.track);
     const page = await this.getText(url);
     const root = await parseHtml(page);
     for (const header of root.querySelectorAll(PAGE_HEADER_SELECTOR)) header.remove();
     return {
       provider: Genius.key,
-      ...songLabels(song, query),
+      ...labels,
       plain: requireLyrics(root, LYRICS_SELECTOR, Genius.key, url),
       instrumental: false,
       partial: false,
@@ -171,7 +176,7 @@ class Genius extends Provider {
    * @param query - The track query.
    * @returns {Promise<GeniusPageSong | undefined>} The record, or nothing without a token.
    */
-  private async findSong(query: TrackQuery): Promise<GeniusPageSong | undefined> {
+  private async findSong(query: TrackLookup): Promise<GeniusPageSong | undefined> {
     if (!this.apiKey) {
       if (query.id) {
         throw new AuthError(Genius.key, `set ${Genius.envKey} to look a song up by id`);

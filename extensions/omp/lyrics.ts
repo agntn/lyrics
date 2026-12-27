@@ -26,6 +26,9 @@ function loadTools(): Promise<typeof LyricsTools> {
 type Args = Readonly<Record<string, unknown>>;
 
 function song(args: Args, suffix = ""): string {
+  if (typeof args["id"] === "string" && typeof args["provider"] === "string") {
+    return `${args["provider"]}: ${args["id"]}`.slice(0, PREVIEW_LENGTH);
+  }
   return `${String(args["artist"])} - ${String(args["track"])}${suffix}`.slice(0, PREVIEW_LENGTH);
 }
 

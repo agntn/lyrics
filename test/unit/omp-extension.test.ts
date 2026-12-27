@@ -134,6 +134,9 @@ describe("lyrics OMP extension", () => {
         theme,
       ),
     ).toContain("Placeholder Artist - Placeholder Song");
+    expect(await statusLine("lyrics_get", { provider: "lrclib", id: "496" }, theme)).toContain(
+      "lrclib: 496",
+    );
     expect(
       await statusLine("lyrics_line_at", { artist: "a", track: "b", seconds: 25 }, theme),
     ).toContain("a - b @ 25s");

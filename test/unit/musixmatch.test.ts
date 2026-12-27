@@ -7,7 +7,7 @@ import {
   RateLimitError,
 } from "../../src/core/errors.ts";
 import { create } from "../../src/core/registry.ts";
-import { FAKE_PLAIN, requestedUrl, stubJSON } from "../helpers.ts";
+import { FAKE_PLAIN, requestedUrl, stubJSON, stubRoutes } from "../helpers.ts";
 import "../../src/providers/musixmatch.ts";
 
 /** Musixmatch answers HTTP 200 for everything; the real status rides in the envelope header. */
@@ -75,6 +75,24 @@ describe("musixmatch provider", () => {
     await create("musixmatch").lyrics({ artist: "a", track: "b", id: "42" });
 
     expect(requestedUrl(fetch)).toContain("track.lyrics.get?track_id=42");
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("fills missing names from the same track id", async () => {
+    vi.stubEnv("MUSIXMATCH_API_KEY", "key");
+    stubRoutes({
+      "track.lyrics.get?track_id=42": { body: envelope(200, LYRICS_BODY) },
+      "track.get?track_id=42": {
+        body: envelope(200, {
+          track: { artist_name: "Placeholder Artist", track_name: "Placeholder Song" },
+        }),
+      },
+    });
+    await expect(create("musixmatch").lyrics({ id: "42" })).resolves.toMatchObject({
+      artist: "Placeholder Artist",
+      track: "Placeholder Song",
+      plain: FAKE_PLAIN,
+    });
   });
 
   it("cuts the free-plan banner and flags the result as an excerpt", async () => {
