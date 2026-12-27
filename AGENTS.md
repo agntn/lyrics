@@ -73,7 +73,7 @@ Live verification performed before scaffolding, per the agntn scaffold procedure
 - `src/source-change.ts` - `sourceChangeCheck()`, the newest ctime under `src/` against the process start
 - `src/ai.ts` - Vercel AI SDK tool surface
 - `src/cli.ts` - `runCli` builds one command per tool, plus `mcp`. A bare `mcp` from `dist/cli.mjs` inside a checkout serves `src/mcp.ts` instead. `src/cli-commands.ts` holds `synced`, a CLI-only command over the same executors. Short flags and the joined `search` query come from the `short` and `rest` hints on each definition, so a new option takes its letter there
-- `extensions/pi/lyrics.ts`, `extensions/omp/lyrics.ts` - agent extensions; they load the tool list from `src/tools.ts` in a checkout and `dist/tools.mjs` in the package. The OMP loader keeps both dynamic imports literal: `existsSync(src)` chooses `import("../../src/tools.ts")` or `import("../../dist/tools.mjs")`. OMP gets its `Text` from `pi.pi.Text`; no import from `@oh-my-pi/pi-coding-agent/tui`, which compiled OMP doesn't hand to extensions and which took the whole extension down before. An `import(url.href)` loses dependency resolution in the compiled binary
+- `extensions/pi/lyrics.ts`, `extensions/omp/lyrics.ts` - agent extensions; they load the tool list from `src/tools.ts` in a checkout and `dist/tools.mjs` in the package. The OMP loader keeps both dynamic imports literal: `existsSync(src)` chooses `import("../../src/tools.ts")` or `import("../../dist/tools.mjs")`. An `import(url.href)` loses dependency resolution in the compiled binary. Let `registerOmpTools` draw the rows. OMP 19 doesn't supply `pi.pi.Text`, and compiled OMP doesn't expose `@oh-my-pi/pi-coding-agent/tui` to extensions.
 
 ## Constraints
 
