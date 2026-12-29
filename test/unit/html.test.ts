@@ -61,25 +61,22 @@ describe("selectLyrics", () => {
 });
 
 describe("requireLyrics", () => {
-  it("reports a layout change rather than returning nothing", async () => {
-    const root = await parseHtml("<p>text</p>");
+  const page = { provider: "genius", url: "https://example.test/song" };
 
-    expect(() => requireLyrics(root, ".gone", "tekstowo", "https://example.test/song")).toThrow(
-      ParseError,
-    );
-  });
+  it.each(["<p>text</p>", "<p class='lyrics'>  </p>"])(
+    "names the provider and page when no text survives in %s",
+    async (html) => {
+      const root = await parseHtml(html);
 
-  it("carries the page URL on the error", async () => {
-    const root = await parseHtml("<p>t</p>");
-    try {
-      requireLyrics(root, ".gone", "genius", "https://example.test/song");
-      expect.unreachable("requireLyrics should have thrown");
-    } catch (error) {
-      expect(error).toBeInstanceOf(ParseError);
-      expect((error as ParseError).url).toBe("https://example.test/song");
-      expect((error as ParseError).provider).toBe("genius");
-    }
-  });
+      try {
+        requireLyrics(root, ".lyrics", page);
+        expect.unreachable("requireLyrics should have thrown");
+      } catch (error) {
+        expect(error).toBeInstanceOf(ParseError);
+        expect(error).toMatchObject(page);
+      }
+    },
+  );
 });
 
 describe("slugify", () => {

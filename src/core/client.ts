@@ -78,7 +78,7 @@ async function get(url: string, request: Request, options?: ClientOptions): Prom
       signal: requestSignal(options),
     });
     if (response.status >= 400 && response.status < 600) {
-      throw new ResponseError(response.status, url, await response.text(), response.headers);
+      throw new ResponseError(response, url, await response.text());
     }
     return await readBody(response, request.format);
   } catch (error) {

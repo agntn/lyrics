@@ -11,8 +11,8 @@ import {
 } from "../../src/core/errors.ts";
 
 /** Build the failure the HTTP client throws for a rejected status, before classification. */
-function responseError(status: number, url: string, body = "", headers?: Record<string, string>) {
-  return new ResponseError(status, url, body, new Headers(headers ?? {}));
+function responseError(status: number, url: string, headers?: Record<string, string>) {
+  return new ResponseError({ status, headers: new Headers(headers) }, url, "");
 }
 
 describe("normalizeError", () => {
@@ -32,7 +32,7 @@ describe("normalizeError", () => {
 
   it("reads retry-after off the response headers", () => {
     const error = normalizeError(
-      responseError(429, "https://api.test/x", undefined, { "retry-after": "30" }),
+      responseError(429, "https://api.test/x", { "retry-after": "30" }),
       "lrclib",
     );
 
@@ -63,11 +63,12 @@ describe("normalizeError", () => {
 describe("secret redaction", () => {
   it("redacts a key in the message of every error in the hierarchy", () => {
     const url = "https://api.musixmatch.com/ws/1.1/matcher.lyrics.get?q_track=x&apikey=SECRET123";
-    const error = new HTTPError(500, url, `upstream said ${url}`, "musixmatch");
+    const error = new HTTPError(500, url, { body: `upstream said ${url}`, provider: "musixmatch" });
 
     expect(error.message).toContain("apikey=REDACTED");
     expect(error.message).not.toContain("SECRET123");
-    expect(error.body).not.toContain("SECRET123");
+    expect(error.body).toBe(`upstream said ${error.rawUrl}`);
+    expect(error.provider).toBe("musixmatch");
     expect(error.rawUrl).not.toContain("SECRET123");
   });
 
@@ -81,8 +82,10 @@ describe("secret redaction", () => {
   });
 
   it("keeps rawUrl off the enumerable surface", () => {
-    const error = new HTTPError(500, "https://api.test/x", undefined, "lrclib");
+    const error = new HTTPError(500, "https://api.test/x", { provider: "lrclib" });
 
+    expect(error.provider).toBe("lrclib");
+    expect(error.body).toBeUndefined();
     expect(Object.keys(error)).not.toContain("rawUrl");
     expect(error.rawUrl).toBe("https://api.test/x");
   });

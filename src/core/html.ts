@@ -56,25 +56,25 @@ export function selectLyrics(root: HTMLElement, selector: string): string | unde
   return lyrics || undefined;
 }
 
+/** The page to check when a selector stops working. */
+export interface LyricsPage {
+  readonly provider: string;
+  readonly url: string;
+}
+
 /**
- * Same as `selectLyrics`, but a missing container is an error rather than `undefined`.
+ * Like `selectLyrics`, but an empty match is a parse error.
  *
- * @throws {ParseError} When no element matches, which means the site changed its layout.
+ * @throws {ParseError} When no matching container has text.
  * @param root - The parsed page.
  * @param selector - CSS selector of the lyrics container.
- * @param provider - Provider the page belongs to.
- * @param url - Page URL, for the error.
+ * @param page - Provider and URL to report on failure.
  * @returns {string} The lyrics.
  */
-export function requireLyrics(
-  root: HTMLElement,
-  selector: string,
-  provider: string,
-  url: string,
-): string {
+export function requireLyrics(root: HTMLElement, selector: string, page: LyricsPage): string {
   const lyrics = selectLyrics(root, selector);
   if (!lyrics) {
-    throw new ParseError(`no lyrics container matched "${selector}"`, provider, url);
+    throw new ParseError(`no lyrics container matched "${selector}"`, page.provider, page.url);
   }
   return lyrics;
 }

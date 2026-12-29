@@ -119,16 +119,6 @@ export function assertQuery(query: string, provider: string): void {
   }
 }
 
-function assertLabel(
-  value: string | undefined,
-  field: string,
-  optional: boolean,
-  provider: string,
-): void {
-  if (optional && value === undefined) return;
-  if (!value?.trim()) throw new InvalidInputError(`${field} is empty`, provider);
-}
-
 /**
  * Reject a track query that cannot identify a recording.
  *
@@ -139,10 +129,16 @@ function assertLabel(
  * @param provider - Provider to name in the error.
  */
 export function assertTrackQuery(query: TrackLookup, provider: string): void {
-  assertLabel(query.id, "id", true, provider);
+  function assertLabel(field: "id" | "artist" | "track", optional: boolean): void {
+    const value = query[field];
+    if (optional && value === undefined) return;
+    if (!value?.trim()) throw new InvalidInputError(`${field} is empty`, provider);
+  }
+
+  assertLabel("id", true);
   const exact = query.id !== undefined && supportsTrackId(provider);
-  assertLabel(query.artist, "artist", exact, provider);
-  assertLabel(query.track, "track", exact, provider);
+  assertLabel("artist", exact);
+  assertLabel("track", exact);
   if (query.duration !== undefined && (!Number.isFinite(query.duration) || query.duration <= 0)) {
     throw new InvalidInputError(
       `duration must be a positive number of seconds, got ${query.duration}`,
