@@ -58,12 +58,8 @@ class AzLyrics extends Provider {
   async lyrics(query: TrackQuery): Promise<Lyrics> {
     assertTrackQuery(query, AzLyrics.key);
     const url = `${this.baseUrl}/${azlyricsPath(query.artist, query.track)}`;
-    const plain = requireLyrics(
-      await parseHtml(await this.getText(url)),
-      LYRICS_SELECTOR,
-      AzLyrics.key,
-      url,
-    );
+    const root = await parseHtml(await this.getText(url));
+    const plain = requireLyrics(root, LYRICS_SELECTOR, { provider: AzLyrics.key, url });
     return {
       provider: AzLyrics.key,
       artist: query.artist,

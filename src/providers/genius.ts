@@ -158,7 +158,7 @@ class Genius extends Provider {
     return {
       provider: Genius.key,
       ...labels,
-      plain: requireLyrics(root, LYRICS_SELECTOR, Genius.key, url),
+      plain: requireLyrics(root, LYRICS_SELECTOR, { provider: Genius.key, url }),
       instrumental: false,
       partial: false,
       url,

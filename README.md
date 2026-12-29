@@ -64,7 +64,9 @@ No key needed for this check. After installation, use `pnpm exec lyrics` for the
 | `providers` | Provider capabilities and credential requirements | `pnpm exec lyrics providers`                          |
 | `mcp`       | MCP server over stdio                             | `pnpm exec lyrics mcp`                                |
 
-Want a translation? Try `pnpm exec lyrics get "Kult" "Arahja" --provider tekstowo --translation`. Every command takes `--help`. Add `--json` and you get the data instead of the text. The short flags are back: `-p` for the provider, `-n` for the limit. And `search` reads every word you give it, so `radiohead creep` needs no quotes. The old CLI quietly searched for `radiohead` alone.
+Want a translation? Try `pnpm exec lyrics get "Kult" "Arahja" --provider tekstowo --translation`.
+
+Every command takes `--help`. Add `--json` and you get the data instead of the text. The short flags are back: `-p` for the provider, `-n` for the limit. And `search` reads every word you give it, so `radiohead creep` needs no quotes. The old CLI quietly searched for `radiohead` alone.
 
 `lyrics synced` prints a source footer after the LRC or selected line, including attribution when provided. Need just the LRC for a player? Use the library result's `synced` field.
 
@@ -139,7 +141,9 @@ For an MCP client that accepts `mcpServers` configuration:
 }
 ```
 
-MCP and both extensions expose `lyrics_get`, `lyrics_search`, `lyrics_line_at` and `lyrics_providers`. The line lookup grabs the timestamps itself and hands back one line with its source. Not the whole song. Hit Esc and the request behind the tool stops too. No more sitting out a 15 second timeout for a song you already gave up on. Using Vercel AI SDK instead? Install the `ai` peer dependency and import tools from `@agntn/lyrics/ai`. See the [tool exports](./src/ai.ts) and [MCP server](./src/mcp.ts).
+MCP and both extensions expose `lyrics_get`, `lyrics_search`, `lyrics_line_at` and `lyrics_providers`. The line lookup grabs the timestamps itself and hands back one line with its source. Not the whole song. Hit Esc and the request behind the tool stops too. No more sitting out a 15 second timeout for a song you already gave up on.
+
+Using Vercel AI SDK instead? Install the `ai` peer dependency and import tools from `@agntn/lyrics/ai`. See the [tool exports](./src/ai.ts) and [MCP server](./src/mcp.ts).
 
 ## 🚫 Copyright still applies
 
@@ -152,6 +156,8 @@ Genius, Tekstowo and AZLyrics read HTML. Their terms restrict automated access, 
 Have another catalogue? Extend [Provider](./src/core/provider.ts), declare its capabilities and call [register()](./src/core/registry.ts). The [lyrics.ovh implementation](./src/providers/lyricsovh.ts) is a small example. Search is optional, lyrics retrieval isn't.
 
 Can the catalogue find a song by ID alone? Set `static readonly supportsTrackId = true` on the class. `assertTrackQuery(query, this.name)` then accepts `{ id }`. No imaginary band required.
+
+A page can return `200 OK` and still have nothing to sing. `requireLyrics(root, selector, { provider, url })` throws a `ParseError` with the provider and URL if no matching element has text. For a failed request, use `new HTTPError(status, url, { provider, body })`. Both fields are optional.
 
 ## 🛠️ Development
 

@@ -27,8 +27,10 @@ export {
   InvalidInputError,
   normalizeError,
 } from "./core/errors.ts";
+export type { HTTPErrorOptions } from "./core/errors.ts";
 export { getJSON, getText, buildQuery } from "./core/client.ts";
 export { parseHtml, requireLyrics, selectLyrics, selectText, slugify } from "./core/html.ts";
+export type { LyricsPage } from "./core/html.ts";
 export { formatDuration, lineAt, lrcToPlain, normalizeLyrics, parseLrc } from "./core/text.ts";
 export type { SyncedLine } from "./core/text.ts";
 export {

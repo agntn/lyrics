@@ -119,7 +119,7 @@ class Tekstowo extends Provider {
     const fallback = { artist: query.artist ?? "", track: query.track ?? "" };
     const url = `${this.baseUrl}/${query.id ?? tekstowoPath(fallback.artist, fallback.track)}`;
     const root = await parseHtml(await this.getText(url));
-    const plain = requireLyrics(root, LYRICS_SELECTOR, Tekstowo.key, url);
+    const plain = requireLyrics(root, LYRICS_SELECTOR, { provider: Tekstowo.key, url });
     const heading = selectText(root, "h1")?.replaceAll(/\s+/g, " ") ?? "";
     const { artist, track } = splitLabel(heading, fallback);
     return {

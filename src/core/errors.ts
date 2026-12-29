@@ -26,6 +26,12 @@ function sanitizeUrl(url: string): string {
   return url.replaceAll(/([?&])(api[-_]?key|key|secret|token)=[^&#]*/gi, "$1$2=REDACTED");
 }
 
+/** A provider can be known even when the request never got a response. */
+export interface HTTPErrorOptions {
+  readonly provider?: string;
+  readonly body?: string;
+}
+
 /** HTTP failure with a redacted request URL in its message and a redacted response body. */
 export class HTTPError extends LyricsError {
   readonly statusCode: number;
@@ -36,10 +42,10 @@ export class HTTPError extends LyricsError {
   /** Response body, redacted in case the server echoes the request URL. */
   readonly body?: string;
 
-  constructor(statusCode: number, url: string, body?: string, provider?: string) {
-    super(`HTTP ${statusCode} from ${url}`, provider);
+  constructor(statusCode: number, url: string, options?: HTTPErrorOptions) {
+    super(`HTTP ${statusCode} from ${url}`, options?.provider);
     this.statusCode = statusCode;
-    if (body !== undefined) this.body = sanitizeUrl(body);
+    if (options?.body !== undefined) this.body = sanitizeUrl(options.body);
     this.rawUrl = sanitizeUrl(url);
     Object.defineProperty(this, "rawUrl", { enumerable: false });
     this.name = "HTTPError";
@@ -136,12 +142,12 @@ export class ResponseError extends Error {
   readonly body: string;
   readonly headers: Headers;
 
-  constructor(status: number, url: string, body: string, headers: Headers) {
-    super(`HTTP ${status} from ${url}`);
-    this.status = status;
+  constructor(response: Pick<Response, "status" | "headers">, url: string, body: string) {
+    super(`HTTP ${response.status} from ${url}`);
+    this.status = response.status;
     this.url = url;
     this.body = body;
-    this.headers = headers;
+    this.headers = response.headers;
     this.name = "ResponseError";
   }
 }
@@ -261,7 +267,10 @@ function transport(failure: Failure): LyricsError | undefined {
   if (!(status > 0 || url || TRANSPORT_HINTS.some((hint) => lower.includes(hint)))) {
     return undefined;
   }
-  return new HTTPError(status, url ?? "unknown", failure.body ?? failure.message, failure.provider);
+  return new HTTPError(status, url ?? "unknown", {
+    body: failure.body ?? failure.message,
+    provider: failure.provider,
+  });
 }
 
 /** First match wins, so a 404 is never read as a plain HTTP error. */
